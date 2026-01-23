@@ -2,11 +2,11 @@ FROM alpine:latest
 
 LABEL org.opencontainers.image.maintainer="Luis Felipe Sanchez <lfelipe1501@gmail.com>"\
       org.opencontainers.image.authors="lfsystems Community"\
-      org.opencontainers.image.description="PHP 8.4 Alpine BASE for LEMP Stack"\
+      org.opencontainers.image.description="PHP 8.5 Alpine BASE for LEMP Stack"\
       org.opencontainers.image.documentation="https://github.com/lfelipe1501/LEMPDocker"\
-      org.opencontainers.image.title="PHP 8.4 LEMP"\
+      org.opencontainers.image.title="PHP 8.5 LEMP"\
       org.opencontainers.image.vendor="lfsystems Community"\
-      org.opencontainers.image.version="8.4"
+      org.opencontainers.image.version="8.5"
 
 # Set Variables
 ARG VPHP
@@ -22,17 +22,17 @@ RUN addgroup -g 1000 phpusr\
 RUN apk update && apk upgrade --available && sync\
     && apk add --no-cache nano bash vim curl wget sqlite\
     tzdata zip unzip openssl busybox-extras linux-headers\
-    php84 php84-fpm php84-opcache php84-pecl-xdebug\
-    php84-zlib php84-curl php84-session php84-json\
-    php84-gd php84-exif php84-zip php84-mysqli supervisor\
-    php84-pdo php84-iconv php84-fileinfo php84-xml\
-    php84-common php84-intl php84-bcmath php84-dom\
-    php84-pdo_mysql php84-xmlwriter php84-phar php84-ctype\
-    php84-soap php84-sockets php84-tidy php84-pecl-imagick\
-    php84-pgsql php84-sodium php84-tokenizer php84-xmlreader\
-    php84-pdo_pgsql php84-simplexml php84-mbstring\
-    php84-pear php84-dev gcc musl-dev make ghostscript-fonts ghostscript\
-    && ln -sf /usr/bin/php84 /usr/bin/php\
+    php85 php85-fpm php85-pecl-xdebug ghostscript\
+    php85-zlib php85-curl php85-session php85-json\
+    php85-gd php85-exif php85-zip php85-mysqli supervisor\
+    php85-pdo php85-iconv php85-fileinfo php85-xml\
+    php85-common php85-intl php85-bcmath php85-dom\
+    php85-pdo_mysql php85-xmlwriter php85-phar php85-ctype\
+    php85-soap php85-sockets php85-tidy php85-pecl-imagick\
+    php85-pgsql php85-sodium php85-tokenizer php85-xmlreader\
+    php85-pdo_pgsql php85-simplexml php85-mbstring\
+    php85-pear php85-dev gcc musl-dev make ghostscript-fonts\
+    && ln -sf /usr/bin/php85 /usr/bin/php\
     && rm -rf /var/lib/apt/lists/* && rm -rf /var/cache/apt/*\
     && rm -rf /tmp/{.}* /tmp/*\
     && rm -rf /var/cache/apk/*
@@ -43,9 +43,9 @@ RUN curl -sS https://getcomposer.org/installer -o composer-setup.php\
     && rm -rf composer-setup.php
 
 # Copy EntryPoint Configuration
-COPY php.ini /etc/php84/php.ini
-COPY www.conf /etc/php84/php-fpm.d/www.conf
-COPY 50_xdebug.ini /etc/php84/conf.d/50_xdebug.ini
+COPY php.ini /etc/php85/php.ini
+COPY www.conf /etc/php85/php-fpm.d/www.conf
+COPY 50_xdebug.ini /etc/php85/conf.d/50_xdebug.ini
 COPY start.sh /start.sh
 
 # Clear package lists
