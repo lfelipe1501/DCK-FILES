@@ -11,7 +11,7 @@ LABEL org.opencontainers.image.maintainer="Luis Felipe Sanchez <lfelipe1501@gmai
 # Set Variables
 ARG VPHP
 ENV TZ=Etc/UTC\
-    VPHP=84
+    VPHP=85
 
 # Create user to protect container
 RUN addgroup -g 1000 phpusr\
