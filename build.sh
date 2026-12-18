@@ -11,6 +11,12 @@
 #   ./build.sh all             -> las tres
 #   DRY_RUN=1 ./build.sh all   -> construye sin hacer push (prueba)
 #   TAG=prueba ./build.sh php  -> usa otro tag distinto de "latest"
+#   NO_CLEAN=1 ./build.sh php  -> no borra la version anterior en Docker Hub
+#   NO_CACHE=1 ./build.sh php  -> build sin cache (digest nuevo aunque nada haya cambiado)
+#
+# Tras un push correcto borra en Docker Hub la version anterior del mismo tag (indices,
+# atestaciones e imagenes que quedan sin tag). Primero sube, despues limpia: si el build
+# falla, la imagen anterior sigue intacta. Ver hubclean.py.
 #
 # @author   Luis Felipe <lfelipe1501@gmail.com>
 # @website  https://www.lfsystems.com.co
@@ -22,6 +28,8 @@ cd "$(dirname "$0")"
 BUILDER="lfsys"
 PLATFORMS="linux/amd64,linux/arm64"
 TAG="${TAG:-latest}"
+CLEAN=$([ "${NO_CLEAN:-0}" = "1" ] && echo 0 || echo 1)
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 # clave -> "imagen|directorio|descripcion"
 declare -A IMG=(
@@ -50,17 +58,36 @@ build() {
   else
     args+=(--sbom=false --provenance=false)
   fi
+  [ "${NO_CACHE:-0}" = "1" ] && args+=(--no-cache)
+  local do_clean=0
   if [ "${DRY_RUN:-0}" = "1" ]; then
     args+=(--output type=cacheonly)
   else
-    args+=(--output type=image,push=true,compression=zstd,oci-mediatypes=true,force-compression=true)
+    args+=(--output type=image,push=true,compression=zstd,oci-mediatypes=true,force-compression=true
+           --metadata-file "$TMP/$key.meta.json")
+    # foto de la version actual en Docker Hub, para borrarla despues del push
+    if [ "$CLEAN" = "1" ]; then
+      if python3 -I hubclean.py snapshot "$name" "$TAG" >"$TMP/$key.snap.json"; then do_clean=1
+      else echo "AVISO: no se pudo leer la version actual de $name; no se limpiara" >&2; fi
+    fi
   fi
 
   echo ""
   echo "Generando contenedor de $desc  ->  $name:$TAG  [${PLATFORMS}]"
   [ "${DRY_RUN:-0}" = "1" ] && echo "(DRY_RUN: no se hace push)"
   echo ""
-  docker buildx build "${args[@]}" "$dir/."
+  if [ "$do_clean" = "1" ]; then
+    # --progress=plain: el log lista los digests que crea el push (la limpieza los necesita)
+    docker buildx build --progress=plain "${args[@]}" "$dir/." 2>&1 | tee "$TMP/$key.log"
+  else
+    docker buildx build "${args[@]}" "$dir/."
+  fi
+
+  if [ "$do_clean" = "1" ]; then
+    echo ""; echo "Limpiando version anterior de $name:$TAG en Docker Hub..."
+    python3 -I hubclean.py clean "$name" "$TAG" "$TMP/$key.snap.json" "$TMP/$key.meta.json" "$TMP/$key.log" \
+      || echo "AVISO: la limpieza fallo (la imagen nueva ya esta subida)" >&2
+  fi
 }
 
 menu() {
